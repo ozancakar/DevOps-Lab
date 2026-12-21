@@ -175,13 +175,25 @@ sudo install -m 755 istio-1.32.2/bin/istioctl /usr/local/bin/istioctl
 istioctl x precheck
 istioctl install -y
 ```
+### 4.2 Gateway API CRD'lerinin kurulumu
 
-### 4.2 Kontrol
+```bash
+kubectl kustomize \
+  "github.com/kubernetes-sigs/gateway-api/config/crd?ref=v1.7.0" \
+  | kubectl apply -f -
+```
+
+### 4.3 Kontrol
 
 ```bash
 kubectl get nodes
 kubectl get pods -A
 kubectl get svc -n istio-system istio-ingressgateway
+
+kubectl get gateway -A
+kubectl get httproute -A
+kubectl get gatewayclass
+
 ```
 
 Pod'lar `Running` olmalı ve `istio-ingressgateway` servisinin `EXTERNAL-IP` değeri `192.168.192.137` görünmelidir.
