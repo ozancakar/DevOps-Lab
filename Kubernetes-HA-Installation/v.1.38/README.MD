@@ -200,12 +200,19 @@ kubectl get gatewayclass
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/istio/istio/release-1.32/samples/addons/kiali.yaml
+
+kubectl port-forward --address 0.0.0.0 svc/kiali 8080:20001 -n istio-system
+
 ```
+
+
 
 ### 5.1 Prometheus for Kiali 
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/istio/istio/release-1.32/samples/addons/prometheus.yaml
+
+kubectl port-forward --address 0.0.0.0 svc/prometheus 9090:9090 -n istio-system
 ```
 
 Pod'lar `Running` olmalı ve `istio-ingressgateway` servisinin `EXTERNAL-IP` değeri `192.168.192.137` görünmelidir.
