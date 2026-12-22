@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-html
+  namespace: web
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="tr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Ortus Kubernetes Lab</title>
+      <style>
+        body {
+          background: #101827;
+          color: white;
+          font-family: Arial, sans-serif;
+          text-align: center;
+          padding-top: 100px;
+        }
+        .card {
+          display: inline-block;
+          background: #1e293b;
+          padding: 40px;
+          border-radius: 15px;
+        }
+        h1 { color: #38bdf8; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <h1>Ortus Kubernetes Lab</h1>
+        <h2>Nginx Web Application</h2>
+        <p>Kubernetes deployment basariyla calisiyor!</p>
+        <p>Namespace: web</p>
+        <p>Infrastructure: Kubernetes + Calico + MetalLB + Istio</p>
+      </div>
+    </body>
+    </html>
