@@ -288,3 +288,25 @@ Ardından artık kaynakların oluştuğunu gözlemleyebiliriz.
 
 kubectl get ns dev
 kubectl get po -n dev 
+
+## 7 Kilali Üzerinden Trafik Kontrolü
+
+Kiali üzerinden dev namespacemizde bulunan podların network analizini yapabilmek için bir trafik üretici kurulumu yapıyoruz.
+
+```bash
+
+kubectl run traffic-generator -n dev \
+  --image=curlimages/curl \
+  --restart=Never \
+  --command -- sh -c \
+  "while true; do curl -s http://nginx:80 > /dev/null; sleep 2; done"
+  
+```
+
+Şimdi ise ürettiğimiz trafik üretici ile nginx podumuza istek gönderiyoruz.
+
+```bash
+kubectl exec -it traffic-generator -n dev -c traffic-generator -- curl -v http://nginx:80
+```
+
+Artık kiali üzerinden dev namespacesine gelen istekleri rahatlıkla gözlemleyebiliriz.
