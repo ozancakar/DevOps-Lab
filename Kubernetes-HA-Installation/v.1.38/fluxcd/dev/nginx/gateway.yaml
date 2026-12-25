@@ -13,7 +13,7 @@ spec:
 
   listeners:
     - name: http
-      hostname: nginx.ortus.com.tr
+      hostname: nginx.domain.com.tr
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -21,14 +21,14 @@ spec:
           from: All
 
     - name: https
-      hostname: nginx.ortus.com.tr
+      hostname: nginx.domain.com.tr
       port: 443
       protocol: HTTPS
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: ortus-wildcard-tls
+            name: domain-wildcard-tls
       allowedRoutes:
         namespaces:
           from: All
