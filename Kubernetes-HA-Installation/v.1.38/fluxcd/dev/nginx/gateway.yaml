@@ -1,0 +1,34 @@
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ortus-gateway
+  namespace: istio-system
+spec:
+  gatewayClassName: istio
+
+  addresses:
+    - type: Hostname
+      value: istio-ingressgateway.istio-system.svc.cluster.local
+
+  listeners:
+    - name: http
+      hostname: nginx.ortus.com.tr
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: All
+
+    - name: https
+      hostname: nginx.ortus.com.tr
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: ortus-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: All
