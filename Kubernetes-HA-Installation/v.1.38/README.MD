@@ -218,3 +218,73 @@ kubectl port-forward --address 0.0.0.0 svc/prometheus 9090:9090 -n istio-system
 Pod'lar `Running` olmalı ve `istio-ingressgateway` servisinin `EXTERNAL-IP` değeri `192.168.192.137` görünmelidir.
 
 **Not:** Bir uygulama için `Gateway` ve yönlendirme tanımı yapılana kadar bu IP'ye atılan HTTP istekleri yanıt almaz.
+
+
+## 6. FluxCD Kurulum ve Konfigürasyon
+
+```bash
+
+kubectl apply -f https://github.com/fluxcd/flux2/releases/download/v2.10.2/install.yaml
+
+```
+
+Arından clusterda ayakta olmasını istediğimiz uygulmanın konfigürasyonlarını yapmamız gerekiyor burada basitçe bir nginx uygulaması yaptık.
+    
+    https://github.com/ozancakar/DevOps-Lab/tree/main/Kubernetes-HA-Installation/v.1.38/fluxcd/dev
+
+## 6.1  Bu repository'e erişimi olan bir pat ile secret oluşturuyoruz
+
+```bash
+
+kubectl create secret generic azure-devops-auth \
+  --namespace=flux-system \
+  --from-literal=username=git \
+  --from-literal=password='AZURE_DEVOPS_PAT'
+
+```
+
+## 6.2 GitRepository YAML Dosyası 
+
+```bash
+
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: devops-lab
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/ozancakar/DevOps-Lab.git
+  ref:
+    branch: main
+    
+```
+
+## 6.3 Kustomization YAML Dosyası 
+
+```bash
+
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dev-environment
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ./Kubernetes-HA-Installation/v.1.38/fluxcd/dev
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: devops-lab
+
+```
+
+```bash
+kubectl apply -f gitrepository.yaml
+kubectl apply -f dev-kustomization.yaml
+```
+
+Ardından artık kaynakların oluştuğunu gözlemleyebiliriz.
+
+kubectl get ns dev
+kubectl get po -n dev 
