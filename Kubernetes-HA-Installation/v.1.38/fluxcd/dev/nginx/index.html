@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Ürünler</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: left; }
+    th { background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <h1>Ürünler</h1>
+  <p id="durum">Yükleniyor...</p>
+  <table id="tablo" hidden>
+    <thead><tr><th>ID</th><th>Ad</th><th>Fiyat</th><th>Stok</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    fetch('/api/urunler')
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(urunler => {
+        const govde = document.querySelector('#tablo tbody');
+        urunler.forEach(u => {
+          const tr = document.createElement('tr');
+          [u.id, u.ad, u.fiyat, u.stok].forEach(deger => {
+            const td = document.createElement('td');
+            td.textContent = deger;
+            tr.appendChild(td);
+          });
+          govde.appendChild(tr);
+        });
+        document.getElementById('durum').hidden = true;
+        document.getElementById('tablo').hidden = false;
+      })
+      .catch(e => { document.getElementById('durum').textContent = 'Hata: ' + e.message; });
+  </script>
+</body>
+</html>
