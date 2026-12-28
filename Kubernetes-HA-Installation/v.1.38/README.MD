@@ -369,3 +369,154 @@ helm install external-secrets external-secrets/external-secrets \
 
 ```
 
+Vault'ta ilgili secreti oluşturduktan sonra secretstore.yaml , externalsecret.yaml ve postgres.yaml ile bu secreti kullanan postgresql uygulamasını deploy edebiliriz.
+
+
+## Secretstore.yaml
+
+```bash
+
+cat > secretstore.yaml <<'EOF'
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-vault
+  namespace: dev
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: vault-backend
+  namespace: dev
+spec:
+  provider:
+    vault:
+      server: http://vault.vault.svc.cluster.local:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: dev-db
+          serviceAccountRef:
+            name: eso-vault
+            audiences:
+              - vault
+EOF
+
+```
+
+## Externalsecret.yaml
+
+```bash
+
+cat > externalsecret.yaml <<'EOF'
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-credentials
+  namespace: dev
+spec:
+  refreshInterval: 30s
+  secretStoreRef:
+    name: vault-backend
+    kind: SecretStore
+  target:
+    name: db-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: DB_NAME
+      remoteRef:
+        key: dev/db
+        property: DB_NAME
+    - secretKey: DB_USER
+      remoteRef:
+        key: dev/db
+        property: DB_USER
+    - secretKey: DB_PASSWORD
+      remoteRef:
+        key: dev/db
+        property: DB_PASSWORD
+EOF
+
+```
+## Postgres.yaml 
+
+```bash
+
+cat > postgres.yaml <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_NAME
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_PASSWORD
+          volumeMounts:
+            - name: db-secret
+              mountPath: /etc/db-secret
+              readOnly: true
+      volumes:
+        - name: db-secret
+          secret:
+            secretName: db-credentials
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: dev
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: tcp-postgres
+      port: 5432
+EOF
+
+```
+kubectl apply -f secretstore.yaml
+kubectl apply -f externalsecret.yaml
+kubectl apply -f postgres.yaml
+
+
+Ya da kurulumu flux ile yapmak istiyorsanız https://github.com/ozancakar/DevOps-Lab/tree/main/Kubernetes-HA-Installation/v.1.38/fluxcd/dev dosya yolunu inceleyebilirsiniz.
+
+
+Veritabanına bu bilgilerle bağlan. Çıktıda Vault'ta oluşturduğunuz DB_USER ve DB_NAME satırları görünmelidir:
+
+```bash
+
+kubectl -n dev exec deploy/postgres -c postgres -- sh -c \
+  'PGPASSWORD="$POSTGRES_PASSWORD" psql -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select current_user, current_database();"'
+  
+```
