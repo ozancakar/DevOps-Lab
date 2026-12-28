@@ -3,8 +3,18 @@ kind: Kustomization
 
 resources:
   - namespace.yaml
+
+  # NGINX
   - nginx/deployment.yaml
   - nginx/service.yaml
-
   - nginx/gateway.yaml
   - nginx/httproute.yaml
+
+  # External Secrets Operator
+  - eso-flux.yaml
+
+  # External Secret Configuration
+  - external-secret-config-flux.yaml
+
+  # PostgreSQL
+  - db-flux.yaml
