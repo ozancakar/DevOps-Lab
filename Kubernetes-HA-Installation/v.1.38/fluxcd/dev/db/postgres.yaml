@@ -1,29 +1,11 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: postgres-data
-  namespace: db
-
-spec:
-  storageClassName: local-path
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-
----
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: postgres
   namespace: db
 spec:
+  serviceName: postgres
   replicas: 1
-
-  # Disk aynı anda tek pod'a bağlanabilir; eski pod kapanmadan yenisi açılmasın.
-  strategy:
-    type: Recreate
 
   selector:
     matchLabels:
@@ -63,7 +45,7 @@ spec:
                   key: DB_PASSWORD
 
           volumeMounts:
-            # Postgres 18 imajında veri dizini /var/lib/postgresql altındadır.
+            # Postgres 18 imajında veri /var/lib/postgresql altında tutulur.
             - name: data
               mountPath: /var/lib/postgresql
 
@@ -73,13 +55,22 @@ spec:
               readOnly: true
 
       volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: postgres-data
-
         - name: init-sql
           configMap:
             name: postgres-init
+
+  # Kubernetes bu şablondan "data-postgres-0" adında bir PVC açar.
+  # local-path bu PVC için pod'un çalıştığı node'da bir klasör oluşturur.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: local-path
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
 
 ---
 apiVersion: v1
