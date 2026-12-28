@@ -3,13 +3,7 @@
 CREATE TABLE urunler (
   id    serial PRIMARY KEY,
   ad    text NOT NULL,
-  fiyat numeric(10,2),
-  stok  integer
+  fiyat numeric(10,2) NOT NULL
 );
 
-INSERT INTO urunler (ad, fiyat, stok) VALUES ('Bilgisayar', 25000.00, 10);
-
--- PostgREST'in kullandığı salt okunur rol: sadece urunler tablosunu okuyabilir.
-CREATE ROLE web_anon NOLOGIN;
-GRANT USAGE ON SCHEMA public TO web_anon;
-GRANT SELECT ON urunler TO web_anon;
+INSERT INTO urunler (ad, fiyat) VALUES ('Bilgisayar', 20000.00);

@@ -12,7 +12,46 @@ spec:
     metadata:
       labels:
         app: nginx
+      annotations:
+        # Veritabanı bağlantısı (5432) Istio sidecar'ından geçmesin.
+        # Sidecar, aşağıdaki hazırlık adımı çalışırken henüz açık değildir.
+        traffic.sidecar.istio.io/excludeOutboundPorts: "5432"
     spec:
+      # 1. Hazırlık adımı: nginx başlamadan önce bir kez çalışır.
+      #    urunler tablosunu okuyup urunler.json dosyasına yazar.
+      initContainers:
+        - name: urunleri-oku
+          image: postgres:18-alpine
+          env:
+            - name: PGHOST
+              value: postgres.db.svc.cluster.local
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_NAME
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_PASSWORD
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -q; do echo "veritabani bekleniyor"; sleep 3; done
+              psql -At -c "SELECT coalesce(json_agg(u ORDER BY id), '[]') FROM urunler u" > /veri/urunler.json
+              cat /veri/urunler.json
+          volumeMounts:
+            - name: veri
+              mountPath: /veri
+
+      # 2. nginx: sayfayı (index.html) ve ürün listesini (urunler.json) sunar.
       containers:
         - name: nginx
           image: nginx:1.27
@@ -22,10 +61,14 @@ spec:
             - name: nginx-content
               mountPath: /usr/share/nginx/html/index.html
               subPath: index.html
-            - name: nginx-content
-              mountPath: /etc/nginx/conf.d/default.conf
-              subPath: default.conf
+            - name: veri
+              mountPath: /usr/share/nginx/html/veri
+              readOnly: true
+
       volumes:
         - name: nginx-content
           configMap:
             name: nginx-content
+        # Hazırlık adımı ile nginx arasında paylaşılan geçici klasör.
+        - name: veri
+          emptyDir: {}

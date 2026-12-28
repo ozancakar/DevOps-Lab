@@ -2,40 +2,133 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <title>Ürünler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kubernetes Lab</title>
   <style>
-    body { font-family: sans-serif; margin: 2rem; }
-    table { border-collapse: collapse; }
-    th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: left; }
-    th { background: #f0f0f0; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      color: #2d3748;
+    }
+
+    .kart {
+      width: 90%;
+      max-width: 560px;
+      padding: 40px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    p.alt {
+      margin: 0 0 28px;
+      color: #718096;
+    }
+
+    button {
+      padding: 14px 36px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(90deg, #f6ad55, #ed64a6);
+      box-shadow: 0 8px 20px rgba(237, 100, 166, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(237, 100, 166, 0.5);
+    }
+
+    #liste {
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .urun {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #ebf4ff, #faf5ff);
+      border-left: 5px solid #667eea;
+    }
+
+    .urun .ad { font-weight: 600; font-size: 1.1rem; }
+    .urun .fiyat { font-weight: 700; color: #38a169; font-size: 1.1rem; }
+    .mesaj { color: #e53e3e; text-align: center; }
   </style>
 </head>
 <body>
-  <h1>Ürünler</h1>
-  <p id="durum">Yükleniyor...</p>
-  <table id="tablo" hidden>
-    <thead><tr><th>ID</th><th>Ad</th><th>Fiyat</th><th>Stok</th></tr></thead>
-    <tbody></tbody>
-  </table>
+  <div class="kart">
+    <h1>Kubernetes Lab</h1>
+    <p class="alt">Calico · MetalLB · Istio · FluxCD · PostgreSQL</p>
+
+    <button id="buton">Listeyi Görüntüle</button>
+
+    <div id="liste"></div>
+  </div>
 
   <script>
-    fetch('/api/urunler')
-      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(urunler => {
-        const govde = document.querySelector('#tablo tbody');
-        urunler.forEach(u => {
-          const tr = document.createElement('tr');
-          [u.id, u.ad, u.fiyat, u.stok].forEach(deger => {
-            const td = document.createElement('td');
-            td.textContent = deger;
-            tr.appendChild(td);
+    const liste = document.getElementById('liste');
+    const fiyatBicimi = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+
+    document.getElementById('buton').addEventListener('click', () => {
+      // urunler.json, pod açılırken veritabanından okunup yazılan dosyadır.
+      fetch('veri/urunler.json', { cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error('Liste bulunamadı'); return r.json(); })
+        .then(urunler => {
+          liste.innerHTML = '';
+          if (urunler.length === 0) {
+            liste.innerHTML = '<p class="mesaj">Tabloda ürün yok.</p>';
+            return;
+          }
+          urunler.forEach(u => {
+            const satir = document.createElement('div');
+            satir.className = 'urun';
+
+            const ad = document.createElement('span');
+            ad.className = 'ad';
+            ad.textContent = u.ad;
+
+            const fiyat = document.createElement('span');
+            fiyat.className = 'fiyat';
+            fiyat.textContent = fiyatBicimi.format(u.fiyat);
+
+            satir.append(ad, fiyat);
+            liste.appendChild(satir);
           });
-          govde.appendChild(tr);
+        })
+        .catch(e => {
+          liste.innerHTML = '';
+          const p = document.createElement('p');
+          p.className = 'mesaj';
+          p.textContent = 'Hata: ' + e.message;
+          liste.appendChild(p);
         });
-        document.getElementById('durum').hidden = true;
-        document.getElementById('tablo').hidden = false;
-      })
-      .catch(e => { document.getElementById('durum').textContent = 'Hata: ' + e.message; });
+    });
   </script>
 </body>
 </html>

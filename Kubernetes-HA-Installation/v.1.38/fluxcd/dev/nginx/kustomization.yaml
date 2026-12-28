@@ -13,4 +13,3 @@ configMapGenerator:
     namespace: dev
     files:
       - index.html
-      - default.conf
