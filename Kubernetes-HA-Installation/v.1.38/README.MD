@@ -310,3 +310,62 @@ kubectl exec -it traffic-generator -n dev -c traffic-generator -- curl -v http:/
 ```
 
 Artık kiali üzerinden dev namespacesine gelen istekleri rahatlıkla gözlemleyebiliriz.
+
+## 8 External Secrets Operator Kurulumu 
+
+## 8.1 Local Path Provisioner 
+
+```bash
+
+kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.37/deploy/local-path-storage.yaml
+
+```
+Arından bunu varsayılan yapıyoruz 
+
+```bash
+
+kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+
+```
+
+## 8.2 Vault Kurulumu 
+
+```bash
+
+helm repo add hashicorp https://helm.releases.hashicorp.com
+helm repo update
+
+```
+
+```bash
+
+helm install vault hashicorp/vault \
+  --namespace vault --create-namespace \
+  --version 0.35.0 \
+  --set injector.enabled=false
+
+```
+Artık UI'dan bağlanabilriz
+
+```bash
+kubectl -n vault port-forward --address 0.0.0.0 svc/vault 8200:8200
+```
+
+## 8.3 External Secrets Operator Kurulumu 
+
+```bash
+
+helm repo add external-secrets https://charts.external-secrets.io
+helm repo update
+
+```
+ESO Kurulumu 
+
+```bash
+
+helm install external-secrets external-secrets/external-secrets \
+  --namespace external-secrets --create-namespace \
+  --version 3.0.0 --wait
+
+```
+
