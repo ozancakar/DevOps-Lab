@@ -1,21 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-configMapGenerator:
-  - name: nginx-content
-    namespace: dev
-    files:
-      - nginx/index.html
-      - nginx/default.conf
-
 resources:
 
-  # NGINX
-  - nginx/namespace.yaml  
-  - nginx/deployment.yaml
-  - nginx/service.yaml
-  - nginx/gateway.yaml
-  - nginx/httproute.yaml
+  # NGINX (sayfa, Gateway ve HTTPRoute nginx/ klasöründe)
+  - nginx
 
   # External Secrets Operator
   - eso-flux.yaml
@@ -23,5 +12,5 @@ resources:
   # External Secret Configuration
   - external-secret-config-flux.yaml
 
-  # PostgreSQL
+  # PostgreSQL + PostgREST
   - db-flux.yaml

@@ -3,5 +3,10 @@ kind: Kustomization
 
 resources:
   - postgres.yaml
-  - init-job.yaml
   - postgrest.yaml
+
+configMapGenerator:
+  - name: postgres-init
+    namespace: db
+    files:
+      - init.sql
