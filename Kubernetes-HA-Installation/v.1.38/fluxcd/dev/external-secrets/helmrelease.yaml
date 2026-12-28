@@ -22,3 +22,5 @@ spec:
 
   install:
     createNamespace: true
+    remediation:
+      retries: 3
